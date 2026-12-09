@@ -1,0 +1,257 @@
+"""Build current actors from NES CHR, palettes and frame records."""
+from pathlib import Path
+from PIL import Image
+from nes_sprite_reference import pose as rom_pose, tile as rom_tile, thomas_pose, DEATH_DELTAS, actor_palette, floor_two_ball, dragon_pose, byte, sprite_palette, dragon_effects, moth_pose
+
+ROOT = Path(__file__).resolve().parents[1]
+
+TRANSPARENT = 0x28  # Reserved transparent color in the Mode 3 blitter.
+names = ['WALK_0', 'WALK_1', 'STAND', 'GUARD', 'PUNCH', 'KICK',
+         'CROUCH', 'CROUCH_KICK', 'CROUCH_GUARD', 'CROUCH_PUNCH',
+         'JUMP_0', 'JUMP_1', 'JUMP_2', 'JUMP_PUNCH', 'JUMP_KICK', 'HURT', 'DEAD',
+         'JUMP_RISE_1', 'JUMP_RISE_2', 'JUMP_APEX_RISE']
+def packed_columns(prefix,frames,getter):
+    columns=[(0,)*6];lookup={columns[0]:0};maps=[]
+    for frame in frames:
+        row=[]
+        for x in range(5):
+            column=tuple(frame[y*5+x] for y in range(6))
+            if column not in lookup:lookup[column]=len(columns);columns.append(column)
+            row.append(lookup[column])
+        maps.append(row)
+    if prefix=='gripper':
+        trimmed=[bytes(c).strip(b'\0') for c in columns]
+        seq=sorted(set(trimmed)-{b''})
+        seq=[p for p in seq if not any(p in q for q in seq if p!=q)]
+        while len(seq)>1:
+            best=(-1,0,1)
+            for i,p in enumerate(seq):
+                for j,q in enumerate(seq):
+                    if i==j:continue
+                    n=min(len(p),len(q),5)
+                    while n and p[-n:]!=q[:n]:n-=1
+                    if n>best[0]:best=(n,i,j)
+            n,i,j=best;merged=seq[i]+seq[j][n:]
+            seq=[v for k,v in enumerate(seq) if k not in(i,j)]+[merged]
+        stream=seq[0];assert len(stream)<1024
+        dense=[];offsets=[]
+        for row in maps:
+            count=sum(bool(c) for c in row);assert row==row[:count]+[0]*(5-count)
+            offsets.append(len(dense))
+            for c in row[:count]:
+                first=next(i for i,v in enumerate(columns[c]) if v)
+                data=trimmed[c];record=stream.index(data)|(first<<10)|(len(data)<<13)
+                for y in range(6):
+                    actual=stream[(record&1023)+y-first] if first<=y<first+len(data) else 0
+                    assert actual==columns[c][y]
+                dense.append(record)
+        offsets.append(len(dense));assert len(dense)<256
+        records=[v for r in dense for v in (r&255,r>>8)]
+        return [
+            'const unsigned char gripperColumnOffsets[] PROGMEM={'+','.join(map(str,offsets))+'};',
+            'const unsigned char gripperFrameColumns[] PROGMEM={'+','.join(map(str,records))+'};',
+            'const unsigned char gripperColumns[] PROGMEM={'+','.join(map(str,stream))+'};',
+            'static inline unsigned char EnemyTile(unsigned char f,unsigned char y,unsigned char x){unsigned char a=pgm_read_byte(gripperColumnOffsets+f),b=pgm_read_byte(gripperColumnOffsets+f+1);if(x>=b-a)return 0;unsigned int at=(unsigned int)(a+x)*2,r=pgm_read_word(gripperFrameColumns+at);y-=(r>>10)&7;if(y>=(r>>13))return 0;return pgm_read_byte(gripperColumns+(r&1023)+y);}',
+            '/* Only for source cells already admitted by the nonzero row mask. */',
+            'static inline unsigned char EnemyVisibleTile(unsigned char f,unsigned char y,unsigned char x){unsigned int at=(unsigned int)(pgm_read_byte(gripperColumnOffsets+f)+x)*2,r=pgm_read_word(gripperFrameColumns+at);return pgm_read_byte(gripperColumns+(r&1023)+y-((r>>10)&7));}'
+        ]
+    assert len(maps)*5<=256 and len(columns)*6<=256
+    return [
+        'const unsigned char '+prefix+'FrameColumns[][5] PROGMEM = {'+
+            ','.join('{'+','.join(map(str,row))+'}' for row in maps)+'};',
+        'const unsigned char '+prefix+'Columns[][6] PROGMEM = {'+
+            ','.join('{'+','.join(map(str,col))+'}' for col in columns)+'};',
+        'static inline __attribute__((always_inline)) unsigned char '+getter+'(unsigned char frame,unsigned char y,unsigned char x){'+
+            'unsigned char column=pgm_read_byte((const unsigned char *)'+prefix+'FrameColumns+(unsigned char)(frame*5+x));'+
+            'return pgm_read_byte((const unsigned char *)'+prefix+'Columns+(unsigned char)(column*6+y));}',
+    ]
+
+tiles = [bytes([TRANSPARENT] * 64)]
+lookup = {tiles[0]: 0}
+frames = []
+player_poses=[];player_anchors=[]
+for i in range(len(names)):
+    pose,anchor=thomas_pose(i);player_poses.append(pose);player_anchors.append(anchor)
+for pose in player_poses:
+    ids = []
+    for y in range(6):
+        for x in range(5):
+            tile = pose.crop((x*8,y*8,x*8+8,y*8+8)).tobytes()
+            if tile not in lookup:
+                lookup[tile] = len(tiles)
+                tiles.append(tile)
+            ids.append(lookup[tile])
+    frames.append(ids)
+moth_lamp_tile=len(tiles)
+lamp=rom_tile(0xf1,sprite_palette(0,3));tiles.append(lamp)
+tiles.append(bytes(lamp[(7-y)*8+x] for y in range(8) for x in range(8)))
+assert len(tiles) <= 256
+lines = ['/* Generated by tools/build_player.py; source: verified NES ROM CHR and frame records. */',
+         '#define PLAYER_FRAME_WIDTH 5', '#define PLAYER_FRAME_HEIGHT 6',
+         f'#define PLAYER_TILE_COUNT {len(tiles)}', f'#define PLAYER_FRAME_COUNT {len(names)}',f'#define MOTH_LAMP_TILE {moth_lamp_tile}']
+lines += [f'#define PLAYER_{name} {i}' for i, name in enumerate(names)]
+lines += ['/* Actor X is the torso anchor, not the padded canvas midpoint. */',
+          'const unsigned char playerAnchorX[] PROGMEM = {'+','.join(map(str,player_anchors))+'};']
+lines += ['const signed char playerDeathDeltas[] PROGMEM = {'+','.join(map(str,DEATH_DELTAS))+'};']
+lines += ['const unsigned char playerFrames[][30] PROGMEM = {']
+lines += ['    {' + ','.join(map(str, ids)) + '},' for ids in frames]
+lines += ['};']+packed_columns('player',frames,'PlayerTile')+['const unsigned char playerTiles[] PROGMEM = {']
+lines += ['    ' + ','.join(f'0x{v:02X}' for v in tile) + ',' for tile in tiles]
+lines += ['};', '']
+# A small planar source bank retains entrance/off-center/death sprites without
+# duplicating their 8bpp artwork beside the new background bank.
+colors=(TRANSPARENT,0x67,0xf6,0x00)
+packed=[]
+for tile in tiles:
+    assert set(tile)<=set(colors)
+    for y in range(8):
+        codes=[colors.index(v) for v in tile[y*8:y*8+8]]
+        packed.extend(sum(((code>>bit)&1)<<(7-x) for x,code in enumerate(codes)) for bit in (0,1))
+lines += ['const unsigned char playerPalette[] PROGMEM = {'+','.join(map(str,colors))+'};',
+          'const unsigned char playerTiles2bpp[] PROGMEM = {']
+lines += [','.join(map(str,packed[i:i+16]))+',' for i in range(0,len(packed),16)]
+lines += ['};','']
+(ROOT / 'data/player.inc').write_text('\n'.join(lines))
+print(f'Packed {len(frames)} Thomas frames into {len(tiles)} tiles ({len(tiles)*64} bytes).')
+
+# Grippers: two walking poses, raised-arm grab, and knocked-back pose.
+enemy_tiles = [bytes([TRANSPARENT] * 64)]
+enemy_lookup = {enemy_tiles[0]: 0}
+enemy_frames = []
+enemy_specs=[(0,0),(0,1),(0,2),(0,9),(2,0),(2,1),(2,3),(2,4),(2,5),(2,6),
+             (3,0),(3,1),(3,2),(3,3),(3,6),(3,7),(2,7),(3,10),(9,0),(9,1),(9,2),(3,4),(3,8),(3,5),(3,9)]+[(4,s) for s in range(7)]+[(16,0),(16,1),(15,0)]
+enemy_anchors=[]
+dragon_specs=[(5,n) for n in range(7,0,-1)]+[(3,5)]+[(6,n) for n in range(6,0,-1)]
+def add_pose(pose,anchor):
+    enemy_anchors.append(anchor);ids=[]
+    for y in range(6):
+        for x in range(5):
+            tile=pose.crop((x*8,y*8,x*8+8,y*8+8)).tobytes()
+            if tile not in enemy_lookup:
+                enemy_lookup[tile]=len(enemy_tiles);enemy_tiles.append(tile)
+            ids.append(enemy_lookup[tile])
+    enemy_frames.append(ids)
+for actor_type,state in enemy_specs:
+    add_pose(*(floor_two_ball(actor_type) if actor_type==15 else rom_pose(actor_type,state)))
+# Original left-facing projectile, CHR $0A, sprite palette zero.
+knife = rom_tile(0x0a)
+knife_tile = len(enemy_tiles)
+enemy_tiles.append(bytes(knife))
+boomerang_tiles=[]
+for pattern,flip in ((0x0c,0),(0x0d,0),(0x0c,2),(0x0d,1)):
+    raw=rom_tile(pattern,actor_palette(4))
+    pixels=bytes(raw[(7-y if flip&2 else y)*8+(7-x if flip&1 else x)] for y in range(8) for x in range(8))
+    boomerang_tiles.append(len(enemy_tiles));enemy_tiles.append(pixels)
+container_break_tile=len(enemy_tiles)
+for pattern in (0xdb,0xdc,0xf0):
+    raw=rom_tile(pattern,sprite_palette(0));enemy_tiles.append(raw)
+    enemy_tiles.append(b''.join(raw[i:i+8]for i in range(56,-1,-8)))
+base_tiles=enemy_tiles
+# Separate byte-indexed bank, fetched from the concatenated SPI payload.
+enemy_tiles=[bytes([TRANSPARENT]*64)];enemy_lookup={enemy_tiles[0]:0}
+for kind in (12,13):add_pose(*floor_two_ball(kind))
+add_pose(*rom_pose(14,0))
+for state in (0,1,5,12):add_pose(*rom_pose(1,state))
+# Floor-three Giant: all ten live poses and the original defeat record.
+for state in range(11):add_pose(*rom_pose(5,state))
+for state in (9,10,11):add_pose(*rom_pose(1,state))
+for state in range(7):add_pose(*rom_pose(6,state))
+for state in (0,2):add_pose(*moth_pose(state))
+for state in range(2):add_pose(*rom_pose(17,state,3))
+for state in range(23):add_pose(*rom_pose(7,state))
+magic_head_tile=len(enemy_tiles);enemy_tiles.append(rom_tile(0xaa,actor_palette(6)))
+magic_puff_tile=len(enemy_tiles);enemy_tiles.append(rom_tile(0xe7,sprite_palette(1,3)))
+effect_records=[];effect_offsets=[];fire_tiles=[]
+for phase,count in dragon_specs:
+    records=dragon_effects(phase,count)
+    if phase==3:
+        for y,pattern,attr,x in records:
+            raw=rom_tile(pattern,sprite_palette(attr&3))
+            if attr&128:raw=bytes(raw[(7-j)*8+i] for j in range(8) for i in range(8))
+            if raw not in enemy_lookup:enemy_lookup[raw]=len(enemy_tiles);enemy_tiles.append(raw)
+            fire_tiles.append(enemy_lookup[raw])
+        continue
+    records=[r for r in records if r[3]==120]
+    effect_offsets.append(len(effect_records));effect_records.extend((len(records),records[0][0]-137))
+    for y,pattern,attr,x in records:
+        raw=rom_tile(pattern,sprite_palette(attr&3))
+        if raw not in enemy_lookup:enemy_lookup[raw]=len(enemy_tiles);enemy_tiles.append(raw)
+        effect_records.append(enemy_lookup[raw])
+confetti_tile=len(enemy_tiles);enemy_tiles.append(rom_tile(0xe4,sprite_palette(3)))
+# Native attract stacking poses reuse existing gripper pixels in the hazard bank.
+demo_gripper_frame=len(enemy_frames)
+for state in range(3,9):add_pose(*rom_pose(0,state))
+magic_death_frame=len(enemy_frames)
+add_pose(*rom_pose(6,7))
+magic_return_frame=len(enemy_frames)
+# Native type11 bypasses the generic metasprite table at B2F5/B467.
+# It is the two-tile moth, recolored by the wizard reveal's palette3.
+for state in (0,2):add_pose(*moth_pose(state,actor_palette(6)))
+hazard_tiles=enemy_tiles;enemy_tiles=base_tiles
+assert len(enemy_tiles)<=256 and len(hazard_tiles)<=256,(len(enemy_tiles),len(hazard_tiles))
+lines = ['/* Generated by tools/build_player.py from verified NES ROM CHR and metasprite records. */',
+         f'#define GRIPPER_TILE_COUNT {len(enemy_tiles)}',
+         f'#define HAZARD_TILE_COUNT {len(hazard_tiles)}',f'#define DEMO_GRIPPER_FRAME {demo_gripper_frame}',f'#define MAGIC_DEATH_FRAME {magic_death_frame}',
+         f'#define MAGIC_RETURN_FRAME {magic_return_frame}',f'#define KNIFE_TILE {knife_tile}',f'#define CONTAINER_BREAK_TILE {container_break_tile}',
+         f'#define CONFETTI_TILE {confetti_tile}',
+         f'#define MAGIC_HEAD_TILE {magic_head_tile}',
+         f'#define MAGIC_PUFF_TILE {magic_puff_tile}',
+         'const unsigned char dragonFireTiles[] PROGMEM={'+','.join(map(str,fire_tiles))+'};',
+         'const unsigned char dragonEffectOffsets[] PROGMEM={'+','.join(map(str,effect_offsets))+'};',
+         'const unsigned char dragonEffects[] PROGMEM={'+','.join(map(str,effect_records))+'};',
+         'const unsigned char boomerangTiles[] PROGMEM = {'+','.join(map(str,boomerang_tiles))+'};',
+         'const unsigned char gripperAnchorX[] PROGMEM = {'+','.join(map(str,enemy_anchors))+'};',
+         'const unsigned char gripperTileCounts[] PROGMEM = {'+','.join(str(sum(v!=0 for v in f)) for f in enemy_frames)+'};',
+         'const unsigned char gripperFrames[][30] PROGMEM = {']
+lines += ['    {' + ','.join(map(str, ids)) + '},' for ids in enemy_frames]
+masks=[];mask_ids=[]
+for frame in enemy_frames:
+    for facing in range(2):
+        rows=tuple(sum(bool(frame[y*5+(4-x if facing else x)])<<x for x in range(5)) for y in range(6))
+        if rows not in masks:masks.append(rows)
+        mask_ids.append(masks.index(rows))
+assert max(mask_ids)<256
+lines += ['};', 'const unsigned char gripperMaskOffsets[] PROGMEM={'+','.join(map(str,mask_ids))+'};',
+          'const unsigned char gripperRowMasks[] PROGMEM={'+','.join(str(v) for rows in masks for v in rows)+'};']+packed_columns('gripper',enemy_frames,'EnemyTile')+['const unsigned char gripperTiles[] PROGMEM = {']
+lines += ['    ' + ','.join(f'0x{v:02X}' for v in tile) + ',' for tile in enemy_tiles]
+lines += ['};', '']
+# Each enemy tile retains its original four-color palette. All sprite
+# source banks are planar in the target; 8bpp arrays remain for host oracles.
+palettes=[actor_palette(k) for k in (0,2,3,4,16,5,6,7)]+[sprite_palette(3,3)]
+lines += ['const unsigned char gripperPalettes[] PROGMEM={'+','.join(str(c) for p in palettes for c in p)+'};']
+for prefix,bank in [('gripper',enemy_tiles),('hazard',hazard_tiles)]:
+    packed=[];indices=[]
+    for tile in bank:
+        palette=next(p for p in palettes if set(tile)<=set(p))
+        indices.append(palettes.index(palette))
+        for y in range(8):
+            codes=[palette.index(v) for v in tile[y*8:y*8+8]]
+            packed.extend(sum(((code>>bit)&1)<<(7-x) for x,code in enumerate(codes)) for bit in (0,1))
+    lines += ['const unsigned char '+prefix+'TilePalettes[] PROGMEM={'+','.join(str(indices[i]|((indices[i+1] if i+1<len(indices) else 0)<<4)) for i in range(0,len(indices),2))+'};',
+              'const unsigned char '+prefix+'Tiles2bpp[] PROGMEM = {'+','.join(map(str,packed))+'};']
+    if prefix=='hazard':
+        lines += ['const unsigned char hazardTiles[] PROGMEM={'+','.join(str(v) for t in bank for v in t)+'};']
+(ROOT / 'data/grippers.inc').write_text('\n'.join(lines))
+print(f'Packed {len(enemy_frames)} enemy frames into {len(enemy_tiles)} main and {len(hazard_tiles)} hazard tiles.')
+
+# Small dedicated tile table for the floor-clear screen; no reserved RAM tiles.
+glyphs = {
+ ' ': [0]*7,
+ 'G':[14,17,16,23,17,17,14], 'M':[17,27,21,21,17,17,17], 'V':[17,17,17,17,17,10,4],
+ 'D':[30,17,17,17,17,17,30], 'I':[14,4,4,4,4,4,14],
+ '1':[4,12,4,4,4,4,14], '2':[14,17,1,2,4,8,31],
+ 'A':[14,17,17,31,17,17,17], 'C':[14,17,16,16,16,17,14],
+ 'E':[31,16,16,30,16,16,31], 'F':[31,16,16,30,16,16,16],
+ '5':[31,16,16,30,1,1,30], '4':[2,6,10,18,31,2,2], '3':[30,1,1,14,1,1,30], 'L':[16,16,16,16,16,16,31], 'O':[14,17,17,17,17,17,14],
+ 'P':[30,17,17,30,16,16,16], 'R':[30,17,17,30,20,18,17],
+ 'S':[15,16,16,14,1,1,30], 'T':[31,4,4,4,4,4,4],
+ 'Y':[17,17,10,4,4,4,4]}
+chars=list(glyphs)
+lines=['/* Generated by tools/build_player.py. */', 'const unsigned char clearTiles[] PROGMEM = {']
+for rows in glyphs.values():
+    pixels=[255 if y<7 and 1<=x<=5 and rows[y] & (1<<(5-x)) else 0 for y in range(8) for x in range(8)]
+    lines.append(','.join(map(str,pixels))+',')
+lines.append('};')
+for name,label in [('clearHeading','FLOOR 1 CLEAR'),('clearPrompt','START TO PLAY'),('rescueHeading','SYLVIA IS SAFE'),('clearDigits','12345'),('assetError','SD FILE ERROR'),('assetRetry','START TO RETRY'),('gameOverHeading','GAME OVER')]:
+    lines.append('const unsigned char '+name+'[] PROGMEM = {'+','.join(str(chars.index(c)) for c in label)+'};')
+(ROOT/'data/clear.inc').write_text('\n'.join(lines)+'\n')
