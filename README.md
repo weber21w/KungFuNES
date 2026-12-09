@@ -1,10 +1,35 @@
 # Kung Fu for Uzebox
 
+[Download the latest successful build: KungFu.uze](https://github.com/weber21w/KungFuNES/releases/latest/download/KungFu.uze)
+
 Copy `default/KungFu.uze` to the SD card or open it in CUzeBox. The
 padded ROM contains its entire asset bank and requires no companion files.
 
+GitHub Actions rebuilds the UZE from source on each push to `main`, checks
+the packaged assets, flash budget, memory layout, mixer timing and SPI
+windows, and updates the release download after those checks pass. The
+[release notes](https://github.com/weber21w/KungFuNES/releases/latest) identify
+the exact source commit and SHA-256. If a build fails, the download retains
+the previous successful build. The release download is the automatically
+updated binary; the copy committed in `default/` is a source-tree snapshot.
+
 ## Build
 
+To reproduce the release from a standalone checkout, install Git, GNU Make
+4.3 or later, a host C++ compiler, Python 3 and the AVR toolchain (including
+AVR Libc), then run:
+
+```sh
+git clone https://github.com/weber21w/KungFuNES.git
+cd KungFuNES
+python3 -S tools/build_release.py
+```
+
+This uses the bundled Uzebox source dependencies and prebuilt resource data,
+builds packrom locally, and writes the single output `default/KungFu.uze`.
+The original NES ROM and Python image/audio packages are not needed.
+
+For development inside an existing Uzebox tree, use the following layout.
 Check out this repository as `demos/KungFu` inside a Uzebox source tree.
 The Makefile and video mode configuration use that directory name.
 
