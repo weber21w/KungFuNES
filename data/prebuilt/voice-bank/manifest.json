@@ -1,0 +1,641 @@
+{
+  "rom_sha256": "ba57badd19db565481c5d9d7f86bfa0a919725a9661144d69925f501c9a0f4a1",
+  "format": "Zelda3 fixed delta: high nibble first; delta+8; zero terminates",
+  "sample_rate": 15734,
+  "initial_dmc_dac": 0,
+  "spi_base": 0,
+  "bytes": 130512,
+  "clip_count": 32,
+  "sha256": "0e3d31585005c4c8a01b558601fee82f9d789d307a1ae57e59a373d4ef693848",
+  "clips": [
+    {
+      "id": 0,
+      "name": "request_01",
+      "offset": 128,
+      "first": -14,
+      "bytes": 1462,
+      "samples": 2923,
+      "seconds": 0.18577602643955765
+    },
+    {
+      "id": 1,
+      "name": "request_02",
+      "offset": 1590,
+      "first": -18,
+      "bytes": 1826,
+      "samples": 3652,
+      "seconds": 0.23210880894877337
+    },
+    {
+      "id": 2,
+      "name": "request_04",
+      "offset": 3416,
+      "first": -9,
+      "bytes": 370,
+      "samples": 739,
+      "seconds": 0.046968348798779716
+    },
+    {
+      "id": 3,
+      "name": "request_08",
+      "offset": 3786,
+      "first": -25,
+      "bytes": 5806,
+      "samples": 11612,
+      "seconds": 0.7380195754417186
+    },
+    {
+      "id": 4,
+      "name": "request_10",
+      "offset": 9592,
+      "first": -14,
+      "bytes": 15074,
+      "samples": 30148,
+      "seconds": 1.9161052497775517
+    },
+    {
+      "id": 5,
+      "name": "request_20",
+      "offset": 24666,
+      "first": -16,
+      "bytes": 732,
+      "samples": 1464,
+      "seconds": 0.09304690479216983
+    },
+    {
+      "id": 6,
+      "name": "request_40",
+      "offset": 25398,
+      "first": -14,
+      "bytes": 16893,
+      "samples": 33786,
+      "seconds": 2.1473242659209357
+    },
+    {
+      "id": 7,
+      "name": "request_80",
+      "offset": 42291,
+      "first": -14,
+      "bytes": 12464,
+      "samples": 24928,
+      "seconds": 1.584339646625143
+    },
+    {
+      "id": 8,
+      "name": "dmc_dc00_769_rate_0f",
+      "offset": 128,
+      "first": -14,
+      "bytes": 1462,
+      "samples": 2923,
+      "seconds": 0.18577602643955765
+    },
+    {
+      "id": 9,
+      "name": "dmc_df00_961_rate_0f",
+      "offset": 1590,
+      "first": -18,
+      "bytes": 1826,
+      "samples": 3652,
+      "seconds": 0.23210880894877337
+    },
+    {
+      "id": 10,
+      "name": "dmc_e2c0_193_rate_0f",
+      "offset": 3416,
+      "first": -9,
+      "bytes": 370,
+      "samples": 739,
+      "seconds": 0.046968348798779716
+    },
+    {
+      "id": 11,
+      "name": "dmc_e380_385_rate_0f",
+      "offset": 24666,
+      "first": -16,
+      "bytes": 732,
+      "samples": 1464,
+      "seconds": 0.09304690479216983
+    },
+    {
+      "id": 12,
+      "name": "dmc_e500_449_rate_0c",
+      "offset": 54755,
+      "first": -8,
+      "bytes": 1676,
+      "samples": 3352,
+      "seconds": 0.2130418202618533
+    },
+    {
+      "id": 13,
+      "name": "dmc_e500_449_rate_0d",
+      "offset": 56431,
+      "first": -8,
+      "bytes": 1345,
+      "samples": 2689,
+      "seconds": 0.17090377526376002
+    },
+    {
+      "id": 14,
+      "name": "dmc_e500_449_rate_0f",
+      "offset": 57776,
+      "first": -8,
+      "bytes": 855,
+      "samples": 1710,
+      "seconds": 0.10868183551544426
+    },
+    {
+      "id": 15,
+      "name": "dmc_e6c0_385_rate_0c",
+      "offset": 58631,
+      "first": -21,
+      "bytes": 1439,
+      "samples": 2877,
+      "seconds": 0.18285242150756323
+    },
+    {
+      "id": 16,
+      "name": "dmc_e6c0_385_rate_0d",
+      "offset": 60070,
+      "first": -20,
+      "bytes": 1154,
+      "samples": 2307,
+      "seconds": 0.14662514300241516
+    },
+    {
+      "id": 17,
+      "name": "dmc_e6c0_385_rate_0f",
+      "offset": 61224,
+      "first": -20,
+      "bytes": 735,
+      "samples": 1469,
+      "seconds": 0.09336468793695182
+    },
+    {
+      "id": 18,
+      "name": "dmc_e840_321_rate_0c",
+      "offset": 61959,
+      "first": -10,
+      "bytes": 1198,
+      "samples": 2396,
+      "seconds": 0.15228168297953476
+    },
+    {
+      "id": 19,
+      "name": "dmc_e840_321_rate_0d",
+      "offset": 63157,
+      "first": -10,
+      "bytes": 961,
+      "samples": 1921,
+      "seconds": 0.1220922842252447
+    },
+    {
+      "id": 20,
+      "name": "dmc_e840_321_rate_0f",
+      "offset": 64118,
+      "first": -10,
+      "bytes": 611,
+      "samples": 1222,
+      "seconds": 0.07766620058472098
+    },
+    {
+      "id": 21,
+      "name": "dmc_e980_385_rate_0b",
+      "offset": 65536,
+      "first": -11,
+      "bytes": 1736,
+      "samples": 3471,
+      "seconds": 0.22060505910766492
+    },
+    {
+      "id": 22,
+      "name": "dmc_e980_385_rate_0c",
+      "offset": 67272,
+      "first": -11,
+      "bytes": 1439,
+      "samples": 2877,
+      "seconds": 0.18285242150756323
+    },
+    {
+      "id": 23,
+      "name": "dmc_e980_385_rate_0d",
+      "offset": 68711,
+      "first": -11,
+      "bytes": 1154,
+      "samples": 2308,
+      "seconds": 0.14668869963137154
+    },
+    {
+      "id": 24,
+      "name": "dmc_e980_385_rate_0e",
+      "offset": 69865,
+      "first": -10,
+      "bytes": 978,
+      "samples": 1956,
+      "seconds": 0.12431676623871869
+    },
+    {
+      "id": 25,
+      "name": "dmc_e980_385_rate_0f",
+      "offset": 70843,
+      "first": -10,
+      "bytes": 735,
+      "samples": 1469,
+      "seconds": 0.09336468793695182
+    },
+    {
+      "id": 26,
+      "name": "dmc_eb00_321_rate_0b",
+      "offset": 71578,
+      "first": -11,
+      "bytes": 1448,
+      "samples": 2895,
+      "seconds": 0.18399644082877845
+    },
+    {
+      "id": 27,
+      "name": "dmc_eb00_321_rate_0c",
+      "offset": 73026,
+      "first": -11,
+      "bytes": 1199,
+      "samples": 2397,
+      "seconds": 0.15234523960849117
+    },
+    {
+      "id": 28,
+      "name": "dmc_eb00_321_rate_0d",
+      "offset": 74225,
+      "first": -11,
+      "bytes": 962,
+      "samples": 1923,
+      "seconds": 0.1222193974831575
+    },
+    {
+      "id": 29,
+      "name": "dmc_eb00_321_rate_0e",
+      "offset": 75187,
+      "first": -11,
+      "bytes": 816,
+      "samples": 1631,
+      "seconds": 0.10366086182788865
+    },
+    {
+      "id": 30,
+      "name": "dmc_eb00_321_rate_0f",
+      "offset": 76003,
+      "first": -11,
+      "bytes": 613,
+      "samples": 1225,
+      "seconds": 0.07785687047159019
+    },
+    {
+      "id": 31,
+      "name": "dmc_ec40_3057_rate_0f",
+      "offset": 3786,
+      "first": -25,
+      "bytes": 5806,
+      "samples": 11612,
+      "seconds": 0.7380195754417186
+    }
+  ],
+  "requests": [
+    {
+      "request": 1,
+      "clip": "request_01",
+      "driver_end_frame": 1,
+      "events": [
+        {
+          "frame": 0,
+          "rate": 15,
+          "address": 56320,
+          "length": 769
+        }
+      ]
+    },
+    {
+      "request": 2,
+      "clip": "request_02",
+      "driver_end_frame": 1,
+      "events": [
+        {
+          "frame": 0,
+          "rate": 15,
+          "address": 57088,
+          "length": 961
+        }
+      ]
+    },
+    {
+      "request": 4,
+      "clip": "request_04",
+      "driver_end_frame": 1,
+      "events": [
+        {
+          "frame": 0,
+          "rate": 15,
+          "address": 58048,
+          "length": 193
+        }
+      ]
+    },
+    {
+      "request": 8,
+      "clip": "request_08",
+      "driver_end_frame": 58,
+      "events": [
+        {
+          "frame": 0,
+          "rate": 15,
+          "address": 60480,
+          "length": 3057
+        }
+      ]
+    },
+    {
+      "request": 16,
+      "clip": "request_10",
+      "driver_end_frame": 116,
+      "events": [
+        {
+          "frame": 0,
+          "rate": 13,
+          "address": 58624,
+          "length": 449
+        },
+        {
+          "frame": 23,
+          "rate": 13,
+          "address": 59072,
+          "length": 385
+        },
+        {
+          "frame": 43,
+          "rate": 13,
+          "address": 59456,
+          "length": 321
+        },
+        {
+          "frame": 60,
+          "rate": 13,
+          "address": 59776,
+          "length": 385
+        },
+        {
+          "frame": 77,
+          "rate": 13,
+          "address": 60160,
+          "length": 321
+        },
+        {
+          "frame": 92,
+          "rate": 12,
+          "address": 59776,
+          "length": 385
+        },
+        {
+          "frame": 106,
+          "rate": 12,
+          "address": 60160,
+          "length": 321
+        }
+      ]
+    },
+    {
+      "request": 32,
+      "clip": "request_20",
+      "driver_end_frame": 1,
+      "events": [
+        {
+          "frame": 0,
+          "rate": 15,
+          "address": 58240,
+          "length": 385
+        }
+      ]
+    },
+    {
+      "request": 64,
+      "clip": "request_40",
+      "driver_end_frame": 132,
+      "events": [
+        {
+          "frame": 0,
+          "rate": 12,
+          "address": 58624,
+          "length": 449
+        },
+        {
+          "frame": 25,
+          "rate": 12,
+          "address": 59072,
+          "length": 385
+        },
+        {
+          "frame": 47,
+          "rate": 12,
+          "address": 59456,
+          "length": 321
+        },
+        {
+          "frame": 66,
+          "rate": 12,
+          "address": 59776,
+          "length": 385
+        },
+        {
+          "frame": 85,
+          "rate": 12,
+          "address": 60160,
+          "length": 321
+        },
+        {
+          "frame": 102,
+          "rate": 11,
+          "address": 59776,
+          "length": 385
+        },
+        {
+          "frame": 118,
+          "rate": 11,
+          "address": 60160,
+          "length": 321
+        }
+      ]
+    },
+    {
+      "request": 128,
+      "clip": "request_80",
+      "driver_end_frame": 100,
+      "events": [
+        {
+          "frame": 0,
+          "rate": 15,
+          "address": 58624,
+          "length": 449
+        },
+        {
+          "frame": 19,
+          "rate": 15,
+          "address": 59072,
+          "length": 385
+        },
+        {
+          "frame": 37,
+          "rate": 15,
+          "address": 59456,
+          "length": 321
+        },
+        {
+          "frame": 52,
+          "rate": 15,
+          "address": 59776,
+          "length": 385
+        },
+        {
+          "frame": 67,
+          "rate": 15,
+          "address": 60160,
+          "length": 321
+        },
+        {
+          "frame": 78,
+          "rate": 14,
+          "address": 59776,
+          "length": 385
+        },
+        {
+          "frame": 89,
+          "rate": 14,
+          "address": 60160,
+          "length": 321
+        }
+      ]
+    }
+  ],
+  "audio_bytes": 76616,
+  "actor_sections": [
+    {
+      "name": "player",
+      "offset": 76624,
+      "bytes": 1712,
+      "sha256": "1653e17e5a960a586e39df1e2ea3f0828182946bdc9e532a5163e84776ea7254"
+    },
+    {
+      "name": "enemies",
+      "offset": 78336,
+      "bytes": 3408,
+      "sha256": "3febcc213d6bb39025e85a5f91afdb0792411705b7597b6d06c05e1b8c88c585"
+    },
+    {
+      "name": "hazards",
+      "offset": 81744,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "reserved",
+      "offset": 81744,
+      "bytes": 7206,
+      "sha256": "fd334cef3915e437a22faa20cf8bde512a7d0ce1175ba82ed70e50f4116b6f58"
+    },
+    {
+      "name": "ending",
+      "offset": 88950,
+      "bytes": 19975,
+      "sha256": "5461d546108d3851df136bd82e69bf01f5c5f909d53882bccc191270aaaa1a86"
+    },
+    {
+      "name": "rescue",
+      "offset": 108925,
+      "bytes": 5484,
+      "sha256": "c69e2ad7addd2d2af9ddaf6f75ea241cad0714132c1709fb4ae3c1ad35c49b65"
+    },
+    {
+      "name": "title",
+      "offset": 114409,
+      "bytes": 1984,
+      "sha256": "26596cfcf717127de80f1224eb309442c53573775498d4b27a61e0e164ed8a29"
+    },
+    {
+      "name": "round_menu",
+      "offset": 116393,
+      "bytes": 608,
+      "sha256": "41d513e5e01ee36f6c4a0ec5d93ce0a8719350842eba3212b886cd0e67432bae"
+    },
+    {
+      "name": "clear_menu",
+      "offset": 117001,
+      "bytes": 704,
+      "sha256": "0acae4c70e25f7ebdbee75a26db1d0dbaee641ea00b4a70696c30a1457f1b218"
+    },
+    {
+      "name": "groups",
+      "offset": 117705,
+      "bytes": 442,
+      "sha256": "3b7b630d9ae981862d5f8ae948ff7b4541f54f73b4aa15b156bcf659494740f1"
+    },
+    {
+      "name": "actor_frames",
+      "offset": 118147,
+      "bytes": 4046,
+      "sha256": "c0ab16cca8c48b08fe82a32b2aaec394d51dd7a87f6a94058f242a84aaf3ea87"
+    },
+    {
+      "name": "rules",
+      "offset": 122193,
+      "bytes": 780,
+      "sha256": "78f5de69bd43db3313d59f32a8b6f746e26d261a6d8cb921bccfbae25d7a4909"
+    },
+    {
+      "name": "score_state",
+      "offset": 122973,
+      "bytes": 21,
+      "sha256": "c90232586b801f9558a76f2f963eccd831d9fe6775e4c8f1446b2331aa2132f2"
+    },
+    {
+      "name": "inactive_player",
+      "offset": 122994,
+      "bytes": 16,
+      "sha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb"
+    },
+    {
+      "name": "moth_state",
+      "offset": 123010,
+      "bytes": 30,
+      "sha256": "0679246d6c4216de0daa08e5523fb2674db2b6599c3b72ff946b488a15290b62"
+    },
+    {
+      "name": "knife_state",
+      "offset": 123040,
+      "bytes": 24,
+      "sha256": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0"
+    },
+    {
+      "name": "music_data",
+      "offset": 123064,
+      "bytes": 792,
+      "sha256": "f5c348b600c6f0f1c790622647f86818325f2beee3c814b008ea20a5022ef768"
+    },
+    {
+      "name": "title_map",
+      "offset": 123856,
+      "bytes": 1408,
+      "sha256": "e261da19e1745678a4e0cc9c29e138ed32e8bac7f695697edb8826cc86faefb9"
+    },
+    {
+      "name": "cold_patterns",
+      "offset": 125264,
+      "bytes": 3920,
+      "sha256": "1a9afcd2bb5f39af955f09de058e6052655c1ce2681ff23e9f80af79bf9a7dd7"
+    },
+    {
+      "name": "sparse_patterns",
+      "offset": 129184,
+      "bytes": 1328,
+      "sha256": "f1d3f5d0ac537a8c584ae9610d08758728d816f4f5bc575cf2cda68a7c543e4e"
+    }
+  ],
+  "limitations": [
+    "Initial DMC DAC is seeded at power-on zero; prior unrelated SFX can change the original baseline.",
+    "DMC output-bit phase at retrigger is approximated by restarting at the event boundary."
+  ]
+}

@@ -2,6 +2,7 @@
 .SUFFIXES:
 
 BUILD := .build
+REGENERATE_ASSETS ?= 0
 KERNEL := ../../kernel
 CC := avr-gcc
 PYTHON ?= python3
@@ -31,16 +32,20 @@ PACKED := $(addprefix $(BUILD)/4bpp-game/,palette.inc cold-patterns.bin sparse-p
 GRAPHICS := $(addprefix data/,title.inc stage-hud.inc player.inc clear.inc grippers.inc player-background.inc)
 ASSET_TOOLS := $(wildcard tools/build_*.py) tools/packed_palette.py tools/nes_sprite_reference.py tools/nes_player_reference.py tools/nes_staff_reference.py tools/nes_stage_reference.py tools/extract_nes.py tools/score_reference.py
 
-.PHONY: all artwork clean clean-build
+.PHONY: all artwork regenerate clean clean-build
 all: default/KungFu.uze
+
+$(BUILD):
+	mkdir -p $@
+
+# Normal builds use checked-in data and require no original NES ROM.
+# Regeneration is explicit so tool edits never silently require that ROM.
+ifeq ($(REGENERATE_ASSETS),1)
 artwork: data/title-map.inc data/stage-hud.inc data/player-background.inc $(PACKED)
 
 data/player.inc data/grippers.inc data/clear.inc &: tools/build_player.py \
 	tools/nes_sprite_reference.py tools/extract_nes.py data/resources/Kung\ Fu\ (Japan,\ USA).nes
 	$(PYTHON) tools/build_player.py
-
-$(BUILD):
-	mkdir -p $@
 
 data/title.inc data/tiles.inc &: tools/build_artwork.py tools/extract_nes.py \
 	tools/nes_staff_reference.py tools/nes_stage_reference.py tools/nes_player_reference.py \
@@ -58,6 +63,14 @@ data/player-background.inc: data/tiles.inc tools/build_player_background.py \
 	tools/nes_sprite_reference.py tools/extract_nes.py data/resources/Kung\ Fu\ (Japan,\ USA).nes
 	$(PYTHON) tools/build_player_background.py
 
+else
+artwork:
+	$(MAKE) REGENERATE_ASSETS=1 artwork
+endif
+
+regenerate:
+	$(MAKE) REGENERATE_ASSETS=1 -B all
+
 $(BUILD)/%.o: kernel/%.s Makefile | $(BUILD)
 	$(CC) $(MCU) -Wa,--gdwarf2 -c $< -o $@
 
@@ -74,13 +87,17 @@ $(BUILD)/uzeboxVideoEngineCore.o: audio/apu_inline.s videoMode4bpp/core.s videoM
 $(BUILD)/voice.o: $(BUILD)/voice-bank/voices.h
 $(BUILD)/audio.o $(BUILD)/driver.o: $(BUILD)/audio-driver.inc
 
-# Retain line relocations for the qualified AVR linker's relaxation pass.
+ifeq ($(REGENERATE_ASSETS),1)
 $(BUILD)/attract-inputs.inc: tools/build_attract_inputs.py tools/nes_player_reference.py data/resources/Kung\ Fu\ (Japan,\ USA).nes | $(BUILD)
 	$(PYTHON) tools/build_attract_inputs.py
 
+endif
+
+# Retain line relocations for the qualified AVR linker's relaxation pass.
 $(BUILD)/game.o: gameplay/KungFu.s $(BUILD)/attract-inputs.inc $(TITLE_STAGE_ASM) $(wildcard gameplay/*.inc) Makefile | $(BUILD)
 	$(CC) $(MCU) -Wa,--gdwarf2,-I,gameplay -c $< -o $@
 
+ifeq ($(REGENERATE_ASSETS),1)
 $(PACKED) &: $(GRAPHICS) $(ASSET_TOOLS) \
 	data/resources/Kung\ Fu\ (Japan,\ USA).nes | $(BUILD)
 	$(PYTHON) tools/build_4bpp_game.py
@@ -93,17 +110,24 @@ $(VOICE_BANK) &: $(PACKED) $(GRAPHICS) data/title-map.inc $(ASSET_TOOLS) \
 $(BUILD)/audio-driver.inc: tools/build_audio_driver.py $(BUILD)/voice-bank/manifest.json
 	$(PYTHON) tools/build_audio_driver.py
 
+else
+$(PACKED) $(VOICE_BANK) $(BUILD)/attract-inputs.inc $(BUILD)/audio-driver.inc: $(BUILD)/%: data/prebuilt/%
+	mkdir -p $(@D)
+	cp $< $@
+endif
+
 $(BUILD)/KungFu.elf: $(OBJECTS) videoMode4bpp/ram-layout.ld
 	$(CC) $(MCU) $(LAYOUT) -Wl,--gc-sections,--relax,-Map=$(BUILD)/KungFu.map $(OBJECTS) -o $@
 
 $(BUILD)/KungFu.hex: $(BUILD)/KungFu.elf
 	avr-objcopy -O ihex -R .eeprom $< $@
 
-default/KungFu.uze: $(BUILD)/KungFu.hex $(VOICE_BANK) gameinfo.properties gameplay/asset-contract.json \
+default/KungFu.uze: $(BUILD)/KungFu.hex $(VOICE_BANK) $(PACKED) gameinfo.properties gameplay/asset-contract.json \
 	tools/check_gameplay_assembly.py tools/check_flash_budget.py tools/check_packaged_assets.py tools/check_palette_pages.py
 	$(PYTHON) tools/check_gameplay_assembly.py
 	$(PYTHON) tools/check_flash_budget.py $(BUILD)/KungFu.elf
 	$(PYTHON) tools/check_palette_pages.py --elf $(BUILD)/KungFu.elf
+	mkdir -p $(@D)
 	$(PACKROM) $< $@ gameinfo.properties
 	$(PYTHON) tools/check_packaged_assets.py
 

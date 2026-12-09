@@ -7,23 +7,48 @@ padded ROM contains its entire asset bank and requires no companion files.
 
 Check out this repository as `demos/KungFu` inside a Uzebox source tree.
 The Makefile and video mode configuration use that directory name.
-Supply your own `Kung Fu (Japan, USA).nes` in `data/resources/` before
-building. The original NES ROM is not included in this repository.
 
-From this directory, run `make -j4`. The build uses the Uzebox kernel
-and packrom from the parent source tree, the AVR toolchain, and Python 3
-with NumPy, Pillow and py65. Regenerating the rescue and ending and running
-the replay checker require FCEUX with Lua support (tested with 2.5.0).
+```sh
+# From your Uzebox source tree:
+git clone https://github.com/weber21w/KungFuNES.git demos/KungFu
+cd demos/KungFu
+make -j4
+```
+
+Normal builds use the checked-in data in `data/` and `data/prebuilt/`.
+They do not require the original NES ROM, FCEUX, or the Python image/audio
+packages. Install GNU Make 4.3 or later, the AVR toolchain (including AVR
+Libc), Python 3, and the parent Uzebox tree's `bin/packrom`. The published
+binary was built with `avr-gcc` 5.4.0; other versions may produce different
+bytes or exceed the tight flash budget.
+
+The result is `default/KungFu.uze`, with its asset bank concatenated after
+the padded program. Deploy only that file. The prebuilt data files are
+build inputs and do not go on the SD card separately.
+
+To rebuild from scratch, run `make clean-build && make -j4`.
+Build intermediates go in `.build/`; `make clean-build` keeps the final UZE.
+
+## Regenerate resources from the NES ROM
+
+The original NES ROM is not included or tracked. To regenerate all data,
+place your own `Kung Fu (Japan, USA).nes` in `data/resources/`, install
+NumPy, Pillow and py65, and run `make regenerate`. This explicitly rebuilds
+all resources from the NES ROM instead of copying the prebuilt data.
+`make REGENERATE_ASSETS=1` selects the same generators with normal
+dependency checking. `make artwork` regenerates only the artwork inputs.
+
+Regenerating the rescue and ending and running the replay checker require
+FCEUX with Lua support (tested with 2.5.0).
 Set `FCEUX=/path/to/fceux` if needed.
 On Linux, an older FCEUX build that aborts in glibc's fortified
 `realpath` requires a host C compiler (`HOSTCC`, default `cc`) for
-the temporary compatibility library. Build intermediates go in `.build/`. Run
-`make clean-build` to remove them while keeping the final ROM.
+the temporary compatibility library.
 
 Gameplay lives in `gameplay/`, audio and asset loading in `audio/`,
 and video scanout in `videoMode4bpp/`. All runtime code built by this
 project uses AVR assembly, including the local kernel routines in `kernel/`.
-The audio sequencer's ROM tables regenerate as `.build/audio-driver.inc`.
+The audio sequencer's data is staged as `.build/audio-driver.inc`.
 The asset generators read the NES ROM and apply the port's display and
 packing rules. The FCEUX compatibility shim is a host build tool written in C.
 
@@ -87,7 +112,7 @@ The floor-one posts also use the NES floor initializer's nametable writes
 and attribute bytes. The build preserves the existing tile slots and
 palette indices when packing the generated artwork for AVR flash and SPI RAM.
 
-The full `make` derives the gameplay rule tables and the attract controller
+`make regenerate` derives the gameplay rule tables and the attract controller
 runs from the NES ROM. The standard gameplay loop runs the demo and draws
 its sprites. For the rescue and ending, the build boots the ROM in FCEUX,
 sets up the preceding floor, and runs the NES scene code. It converts the

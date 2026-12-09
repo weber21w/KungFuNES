@@ -3,9 +3,6 @@ The top/bottom bands use their own stage bank; this bank covers rows 7..17.
 """
 from pathlib import Path
 import re
-from PIL import Image
-from nes_sprite_reference import thomas_pose, chr_data
-from extract_nes import decode_tile
 ROOT=Path(__file__).resolve().parents[1]
 
 def array(name,text):
@@ -14,6 +11,11 @@ def array(name,text):
     return [int(n,0) for n in re.findall(r'0x[0-9a-fA-F]+|\b\d+\b',body)]
 
 def build():
+    # Palette checks also import array(); only regeneration needs the NES ROM.
+    from PIL import Image
+    from nes_sprite_reference import thomas_pose, chr_data
+    from extract_nes import decode_tile
+
     stage=(ROOT/'data/tiles.inc').read_text();pixels=array('stageTiles',stage)
     floor=array('floor_top',stage)[2:]
     base=Image.new('P',(256,176),pixels[0])
